@@ -39,6 +39,33 @@ Current validation baseline:
 3. Expand compatibility handling for uncommon `rsync`/`rclone` flags only when they map cleanly to Nightindex semantics.
 4. Add release packaging notes once version tags and artifacts are being produced regularly.
 
+## Roadmap: High-throughput transfer for many small files
+
+Add opt-in transfer backends for healthy sources without changing the default
+recovery engine or the behavior of the existing `ndex rsync` frontend.
+
+1. **Plan and benchmark first.** Add a read-only backend planner that reports the
+   selected backend, inputs, destination assumptions, and why other backends
+   were ruled out. Benchmark first copy, unchanged repeat, and 1%-changed repeat
+   on disposable trees. Measure scan and transfer time separately, along with
+   bytes on the wire, and verify contents and the same required metadata.
+2. **ZFS dataset replication.** Add a separate `replicate` path for whole datasets
+   sent to a dedicated ZFS target. Use an incremental stream only after verifying
+   a common base snapshot, and retain native resume support. Refuse a diverged
+   target unless an explicit, separately approved operation handles it.
+3. **Tar fast path.** Stream whole files from a healthy source into a new or
+   verified empty destination, using a source snapshot when available. Keep tar
+   out of damaged-source and merge workflows that require per-file retry or
+   conflict handling. Check metadata parity and partial-transfer behavior.
+4. **Rsync baseline and selective copies.** Measure stock rsync with and without
+   `--whole-file` for changed small files. Investigate a batched small-file
+   backend or a narrow rsync change only if profiling identifies a bottleneck
+   that the existing tools cannot address. Reuse NIGHTINDEX's manifests, plans,
+   and reporting where their guarantees apply.
+
+An interrupted transfer must not be reported as complete. No backend may
+silently fall back to overwrite, rollback, or deletion.
+
 ## Useful Commands
 
 ```bash
